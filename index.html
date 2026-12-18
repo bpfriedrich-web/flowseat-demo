@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#093e40"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="app.webmanifest"><title>Flowseat</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -104,6 +105,15 @@ p{line-height:1.45;font-size:15px;margin:10px 0}
 .sim .key button{margin-left:auto;color:#066857;font-weight:600;font-size:13px;padding:8px 0}
 .sim .key button:disabled{opacity:.45}
 @media(max-width:360px){.sim .row b,#compare{font-size:14px}.sim .card{padding:12px}.sim .row small{font-size:11px}}
+
+@media (display-mode:standalone) {
+ html,body{background:#093e40;overflow:hidden;overscroll-behavior:none;height:100dvh}
+ body{display:flex;flex-direction:column}
+ header{flex:none;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
+ main{min-height:0;flex:1;overflow-y:auto;overscroll-behavior-y:none;background:var(--paper)}
+ nav{position:static;flex:none;background:white}
+ section{padding-bottom:24px}
+}
 </style></head>
 <body><header><div class="brand"><svg width="28" height="28" viewBox="0 0 32 32" fill="#c5fb92"><path d="M2 14Q2 3 13 3H31Q30 11 22 11H10V14H25Q24 22 16 22H10Q10 29 2 30Z"/></svg>Flowseat</div><button id="sizeBtn" onclick="choose()"></button><button onclick="settings()">Demo <svg width="24" height="24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path stroke-width="2.6" stroke-linecap="round" d="M7 12h.1M12 12h.1M17 12h.1"/></svg></button></header>
 <main></main><nav></nav><dialog></dialog><div id="toast" hidden role="status"></div>
@@ -228,7 +238,7 @@ function adjust(d){
  el.setAttribute('aria-label',hours[i]+' Uhr, vorher '+before[i]+', nachher '+after[i])
  })
 }
-function go(i){tab=i;render();window.scrollTo(0,0)}
+function go(i){tab=i;render();$('main').scrollTop=0;window.scrollTo(0,0)}
 function render(){
 $('#sizeBtn').textContent=size+(size===1?' Stuhl ⌄':' Stühle ⌄')
 msg.hidden=true;$('main').innerHTML=[live,analytics,simulation][tab]()
