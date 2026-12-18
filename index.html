@@ -75,12 +75,41 @@ p{line-height:1.45;font-size:15px;margin:10px 0}
 .hero>div{flex:1;min-width:0}.hero h1{font-size:clamp(22px,7.3vw,32px)}
 .bars b{min-width:12px}
 @media(max-width:365px){header{padding-left:12px;padding-right:12px}.brand{font-size:19px;gap:4px}#sizeBtn{padding:0 8px}.hero{padding-left:12px;padding-right:12px}.hero h1{font-size:22px}.hero small{font-size:11px}.ring{width:66px;height:66px;font-size:16px}.heat{gap:2px}}
+
+.simhead{background:#093e40;color:white;padding:13px 20px 19px;border-radius:0 0 24px 24px}
+.simhead small{color:#c3dfd8}
+.simhead h1{font-size:clamp(22px,6.6vw,30px);letter-spacing:-.8px;margin:6px 0}
+.simhead p{font-size:14px;color:#dcf4ea;margin:0}
+.sim{padding-top:12px}
+.sim .card{padding:15px}
+.sim .row b{font-size:16px}
+.sim .row div{text-align:center}
+.sim .step{flex-shrink:0}
+#compare{display:grid;grid-template-columns:1.55fr 1fr 1fr;align-items:center;font-size:15px;row-gap:0;margin:12px 0 0;text-align:center}
+#compare>*{padding:8px 0;border-top:1px solid #e4ede8}
+#compare>*:nth-child(3n+1){text-align:left}
+#compare>*:nth-child(3n){background:#e2f6ec;color:#066857}
+#compare small{border:0;padding:5px 0}
+#compare small:last-of-type{border-radius:9px 9px 0 0}
+#compare b:last-child{border-radius:0 0 9px 9px}
+#effect{background:#103e40;color:white;padding:14px 16px;border-radius:17px;margin:0 0 12px}
+#effect b{font-size:18px;color:var(--mint);letter-spacing:-.4px}
+#effect p{font-size:14px;margin:5px 0 0}
+.sim .bars{height:92px;margin-top:12px}
+.sim .bars div{background:transparent;display:flex;gap:2px;align-items:end;height:100%}
+.sim .bars i{flex:1;background:#b8c9c7;border-radius:4px 4px 0 0;transition:height .25s}
+.sim .bars i+i{background:#08796d}
+.sim .key{margin:8px 0}
+.sim .key i:first-child{background:#b8c9c7}
+.sim .key button{margin-left:auto;color:#066857;font-weight:600;font-size:13px;padding:8px 0}
+.sim .key button:disabled{opacity:.45}
+@media(max-width:360px){.sim .row b,#compare{font-size:14px}.sim .card{padding:12px}.sim .row small{font-size:11px}}
 </style></head>
 <body><header><div class="brand"><svg width="28" height="28" viewBox="0 0 32 32" fill="#c5fb92"><path d="M2 14Q2 3 13 3H31Q30 11 22 11H10V14H25Q24 22 16 22H10Q10 29 2 30Z"/></svg>Flowseat</div><button id="sizeBtn" onclick="choose()"></button><button onclick="settings()">Demo <svg width="24" height="24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path stroke-width="2.6" stroke-linecap="round" d="M7 12h.1M12 12h.1M17 12h.1"/></svg></button></header>
 <main></main><nav></nav><dialog></dialog><div id="toast" hidden role="status"></div>
 <script>
 const $=q=>document.querySelector(q), modal=$('dialog'), msg=$('#toast'), labels=['Frei','Belegt','Reinigung','Gesperrt'], pad=n=>String(n).padStart(2,'0')
-let tab=0,shift=0,timer,ready=false
+let tab=0,shift=null,timer,ready=false
 const pattern=[86,44,0,112,25,-2,0,61,97,-3,15,0]
 let size=12
 const key=()=>size===12?'flowseat':'flowseat-'+size
@@ -121,7 +150,7 @@ function resizeRoom(){
  if($('#choose .cta').disabled)return
  modal.close()
  if(size===defineQty())return
- size=defineQty();seats=restore();save();model();shift=0;go(tab)
+ size=defineQty();seats=restore();save();model();shift=null;go(tab)
 }
 function duration(t){let n=Math.max(0,Math.floor((Date.now()-t)/1000));return n<60?n+' Sek.':n<3600?Math.floor(n/60)+' Min.':Math.floor(n/3600)+' h '+pad(Math.floor(n/60)%60)}
 function chair(s,i){
@@ -147,7 +176,7 @@ clearTimeout(timer);timer=setTimeout(()=>msg.hidden=true,3200)}
 function sheet(html){modal.innerHTML=html+'<button class="opt" onclick="modal.close()">Schließen</button>';if(!modal.open)modal.showModal()}
 function edit(i){if(i===undefined)return sheet('<h2>Stuhl auswählen</h2><div class="grid">'+seats.map(({s},j)=>`<button class="opt" onclick="edit(${j})">${pad(j+1)}<br><small>${labels[s]}</small></button>`).join('')+'</div>')
 sheet('<h2>Stuhl '+pad(i+1)+'</h2>'+labels.map((l,s)=>`<button class="opt" ${s===seats[i].s?'disabled':''} onclick="modal.close();change(${i},${s})">${l}${s===seats[i].s?' ✓':''}</button>`).join(''))}
-function settings(){sheet(`<h2>Flowseat · Demo</h2><p>Tippe auf einen Stuhl, um ihn zu belegen, die Reinigung zu starten oder ihn wieder freizugeben. Über „Status ändern“ kannst du ihn sperren.</p><p>Die Quote schließt gesperrte Stühle aus. Alle Daten sind fiktiv. Änderungen bleiben auf diesem Gerät.</p><p>${ready?'✓ Offline verfügbar':'Offline-Speicherung noch nicht bestätigt'}</p><button class="cta" onclick="modal.close();seats=initial();save();shift=0;go(0)">Demo zurücksetzen</button>`)}
+function settings(){sheet(`<h2>Flowseat · Demo</h2><p>Tippe auf einen Stuhl, um ihn zu belegen, die Reinigung zu starten oder ihn wieder freizugeben. Über „Status ändern“ kannst du ihn sperren.</p><p>Die Quote schließt gesperrte Stühle aus. Alle Daten sind fiktiv. Änderungen bleiben auf diesem Gerät.</p><p>${ready?'✓ Offline verfügbar':'Offline-Speicherung noch nicht bestätigt'}</p><button class="cta" onclick="modal.close();seats=initial();save();shift=null;go(0)">Demo zurücksetzen</button>`)}
 const reference=[[6,9,11,11,8,7,5,4,2],[5,8,10,9,8,6,6,3,2],[6,9,10,10,8,6,4,3,2],[7,10,11,10,9,7,6,4,3],[5,8,9,9,7,5,3,2,1]]
 let week,capacity
 function model(){
@@ -157,7 +186,6 @@ function model(){
 model()
 const sum=a=>a.reduce((x,y)=>x+y,0),hours=week[0].map((_,i)=>pad(i+8)),days=['Mo','Di','Mi','Do','Fr']
 function stats(a,b,c,d){return `<div class="stat"><div><small>${a}</small><b>${b}</b></div><div><small>${c}</small><b>${d}</b></div></div>`}
-function bars(a){return '<div class="bars">'+a.map(v=>`<div style="height:${100*v/capacity}%"><b>${v}</b></div>`).join('')+'</div><div class="hours">'+hours.map(h=>'<span>'+h+'</span>').join('')+'</div>'}
 function analytics(){
 let used=sum(week.flat()),rate=Math.round(100*used/(45*capacity))
 return hero('Therapieraum A · Musterwoche','Auslastung',used+' von '+(45*capacity)+' Stuhlstunden · Mo–Fr',rate)+
@@ -168,22 +196,38 @@ return hero('Therapieraum A · Musterwoche','Auslastung',used+' von '+(45*capaci
 <p>Montag um 10 Uhr beträgt die Auslastung 100 %. Um 14 Uhr sind es ${Math.round(week[0][6]*100/capacity)} %.</p><button class="cta" onclick="go(2)">Montag anders planen →</button></div>
 <div class="card"><h2>Vergleich zur Vorwoche</h2><p>${rate} % Auslastung gegenüber 55 % in der Vorwoche. Die Musterwoche umfasst ${Math.round(used/2)} Belegungen.${size===12?' Ein Stuhl war durchgehend gesperrt.':''}</p><small>Fiktive, abgeschlossene Messwoche von 8 bis 17 Uhr. Die Live-Demo bleibt davon getrennt. Freie Stuhlzeit sagt allein nichts über verfügbare Pflegekräfte aus.</small></div></section>`}
 function simulation(){
-return hero('Szenario · Montag','Tagesplanung','Gleiche Belegungszeit · '+sum(week[0])+' Stunden',Math.round(sum(week[0])*100/(9*capacity)))+
-`<section><div class="card"><h2>Die Spitze am Vormittag</h2><small>Belegte Stühle pro Stunde · ${capacity} verfügbar</small>${bars(week[0])}<div class="key"><i></i> Neuer Plan <i style="background:#d69645"></i> Verschoben <i style="background:#b4d2cb"></i> Bisher</div>
-<div class="row"><button class="step" aria-label="Weniger" onclick="adjust(-1)">−</button><center><b id="num"></b><br><small>von 10 auf 14 Uhr</small></center><button class="step" aria-label="Mehr" onclick="adjust(1)">+</button></div></div>
-<div id="result"></div><small>Modell mit zweistündigen Belegungen. Personal, Sprechstunde, Reinigung und medizinische Vorgaben sind nicht berücksichtigt.</small></section>`}
+return `<div class="simhead"><small>Montag · Beispiel mit ${capacity} ${capacity===1?'verfügbarem Stuhl':'verfügbaren Stühlen'}</small>
+<h1>Von 10 auf 14 Uhr</h1>
+<p>Bisher sind um 10 Uhr alle Plätze belegt. Um 14 Uhr ${capacity-week[0][6]===1?'ist ein Stuhl frei':'sind '+(capacity-week[0][6])+' Stühle frei'}.</p></div>
+<section class="sim"><div class="card">
+<div class="row"><button id="minus" class="step" aria-label="Eine Therapie zurück auf 10 Uhr legen" onclick="adjust(-1)">−</button>
+<div><b id="num"></b><br><small>von 10–12 Uhr auf 14–16 Uhr</small></div>
+<button id="plus" class="step" aria-label="Eine weitere Therapie auf 14 Uhr legen" onclick="adjust(1)">+</button></div>
+<div id="compare"></div></div>
+<div id="effect" aria-live="polite"></div>
+<div class="card"><h2>Belegte Stühle im Tagesverlauf</h2>
+<div class="key"><i></i> Vorher <i></i> Nachher <button id="undoPlan" onclick="adjust(-shift)">Zurücksetzen</button></div>
+<div class="bars">${week[0].map(v=>`<div><i style="height:${100*v/capacity}%"></i><i></i></div>`).join('')}</div>
+<div class="hours">${hours.map(h=>'<span>'+h+'</span>').join('')}</div></div>
+<small>Fiktives Beispiel. Jede verschobene Therapie dauert zwei Stunden. Die Live-Belegung bleibt unverändert. Ob die Termine möglich sind, hängt auch von Personal, Sprechstunde, Reinigung und medizinischen Vorgaben ab.</small></section>`}
 function adjust(d){
-let limit=Math.min(capacity-week[0][6],Math.ceil(capacity/4))
-shift=Math.min(limit,Math.max(0,shift+d))
-let a=week[0].map((n,i)=>n+([2,3].includes(i)?-shift:[6,7].includes(i)?shift:0))
-document.querySelectorAll('.bars div').forEach((el,i)=>{
-let delta=a[i]-week[0][i]
-el.style.height=a[i]*100/capacity+'%';el.style.background=delta>0?'#b77826':'#128678'
-el.style.boxShadow=delta<0?'0 -'+(145*shift/capacity)+'px #b4d2cb':'none';el.firstChild.textContent=a[i];el.firstChild.style.cssText=a[i]/capacity<.17?'top:-16px;color:#103e40':''})
-$('#num').textContent=shift+' '+(shift===1?'Therapie':'Therapien')
-$('.card .step').disabled=shift===0;$('.card .step:last-child').disabled=shift===limit
-let suffix=' von '+capacity
-$('#result').innerHTML=stats('Spitze vorher',capacity+suffix,'Spitze danach',Math.max(...a)+suffix)+'<p>'+(shift===0?'Tippe auf +, um eine Therapie später beginnen zu lassen.':'Um 10 Uhr '+(shift===1?'bleibt ein Stuhl frei.':'bleiben '+shift+' Stühle frei.')+' Um 14 Uhr steigt die Belegung auf '+a[6]+suffix+'.')+'</p>'}
+ const before=week[0],limit=Math.min(capacity-before[6],Math.ceil(capacity/4))
+ shift=Math.min(limit,Math.max(0,(shift??2)+d))
+ const after=before.map((v,i)=>v+([2,3].includes(i)?-shift:[6,7].includes(i)?shift:0))
+ const peak=Math.max(...after),drop=capacity-peak
+ $('#minus').disabled=$('#undoPlan').disabled=shift===0
+ $('#plus').disabled=shift===limit
+ $('#num').textContent=shift===0?'Keine Verschiebung':shift+(shift===1?' Therapie verschoben':' Therapien verschoben')
+ $('#compare').innerHTML='<small>Belegte Stühle</small><small>Vorher</small><small>Nachher</small>'+
+ [['10 Uhr',before[2],after[2]],['14 Uhr',before[6],after[6]],['Tagesmaximum',capacity,peak]].map(([label,old,val])=>`<span>${label}</span><b>${old}</b><b>${val}</b>`).join('')
+ const result=drop?'Tagesspitze in Stühlen · '+capacity+' → '+peak:shift?'Die Tagesspitze bleibt gleich':'Noch der ursprüngliche Plan'
+ const info=shift===0?'Tippe auf +, um eine Therapie auf den Nachmittag zu legen.':(shift===1?'Um 10 Uhr wird ein Stuhl frei.':'Um 10 Uhr werden '+shift+' Stühle frei.')+' '+(peak>after[2]?'Die höchste Belegung liegt jetzt um '+(8+after.indexOf(peak))+' Uhr. ':'')+'Die Belegungszeit bleibt bei '+sum(before)+' Stuhlstunden.'
+ $('#effect').innerHTML='<b>'+result+'</b><p>'+info+'</p>'
+ document.querySelectorAll('.bars div').forEach((el,i)=>{
+ el.lastChild.style.height=after[i]*100/capacity+'%'
+ el.setAttribute('aria-label',hours[i]+' Uhr, vorher '+before[i]+', nachher '+after[i])
+ })
+}
 function go(i){tab=i;render();window.scrollTo(0,0)}
 function render(){
 $('#sizeBtn').textContent=size+(size===1?' Stuhl ⌄':' Stühle ⌄')

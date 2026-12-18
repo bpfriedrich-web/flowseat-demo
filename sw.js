@@ -1,10 +1,10 @@
-const version='flowseat-v2'
-self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['./','./index.html','./icon.png','./app.webmanifest'])).then(()=>self.skipWaiting()))
+const version='flowseat-v3'
+self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['./','./index.html','./icon.png','./app.webmanifest'].map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil((async()=>{
- const upgrade=(await caches.keys()).includes('flowseat-v1')
+ const old=(await caches.keys()).filter(k=>['flowseat-v1','flowseat-v2'].includes(k))
  await self.clients.claim()
- if(upgrade){
- await caches.delete('flowseat-v1')
+ if(old.length){
+ await Promise.all(old.map(k=>caches.delete(k)))
  for(const win of await self.clients.matchAll({type:'window'})){
  if(win.url.startsWith(self.registration.scope))await win.navigate(win.url)
  }
