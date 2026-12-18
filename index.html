@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#093e40"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f3f5f0"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="app.webmanifest"><title>Flowseat</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -107,12 +107,21 @@ p{line-height:1.45;font-size:15px;margin:10px 0}
 @media(max-width:360px){.sim .row b,#compare{font-size:14px}.sim .card{padding:12px}.sim .row small{font-size:11px}}
 
 @media (display-mode:standalone) {
- html,body{background:#093e40;overflow:hidden;overscroll-behavior:none;height:100dvh}
+ html,body{background:var(--paper);overflow:hidden;overscroll-behavior:none;height:100dvh}
  body{display:flex;flex-direction:column}
- header{flex:none;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
+ header{flex:none;padding-top:calc(env(safe-area-inset-top,0px) + 42px)}
+ .seat{height:clamp(72px,calc((100svh - 403px - env(safe-area-inset-bottom) - env(safe-area-inset-top))/4),133px)}
  main{min-height:0;flex:1;overflow-y:auto;overscroll-behavior-y:none;background:var(--paper)}
  nav{position:static;flex:none;background:white}
  section{padding-bottom:24px}
+}
+header{background:var(--paper);color:var(--ink);padding-bottom:10px}
+header button{color:var(--ink)}
+.brand svg{fill:#08796d}
+#sizeBtn{background:#dcece4;color:#07584e}
+.hero,.simhead{border-radius:24px}
+@supports (-webkit-touch-callout:none){
+ header{padding-top:calc(env(safe-area-inset-top,0px) + 42px)}
 }
 </style></head>
 <body><header><div class="brand"><svg width="28" height="28" viewBox="0 0 32 32" fill="#c5fb92"><path d="M2 14Q2 3 13 3H31Q30 11 22 11H10V14H25Q24 22 16 22H10Q10 29 2 30Z"/></svg>Flowseat</div><button id="sizeBtn" onclick="choose()"></button><button onclick="settings()">Demo <svg width="24" height="24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path stroke-width="2.6" stroke-linecap="round" d="M7 12h.1M12 12h.1M17 12h.1"/></svg></button></header>
@@ -186,7 +195,7 @@ clearTimeout(timer);timer=setTimeout(()=>msg.hidden=true,3200)}
 function sheet(html){modal.innerHTML=html+'<button class="opt" onclick="modal.close()">Schließen</button>';if(!modal.open)modal.showModal()}
 function edit(i){if(i===undefined)return sheet('<h2>Stuhl auswählen</h2><div class="grid">'+seats.map(({s},j)=>`<button class="opt" onclick="edit(${j})">${pad(j+1)}<br><small>${labels[s]}</small></button>`).join('')+'</div>')
 sheet('<h2>Stuhl '+pad(i+1)+'</h2>'+labels.map((l,s)=>`<button class="opt" ${s===seats[i].s?'disabled':''} onclick="modal.close();change(${i},${s})">${l}${s===seats[i].s?' ✓':''}</button>`).join(''))}
-function settings(){sheet(`<h2>Flowseat · Demo</h2><p>Tippe auf einen Stuhl, um ihn zu belegen, die Reinigung zu starten oder ihn wieder freizugeben. Über „Status ändern“ kannst du ihn sperren.</p><p>Die Quote schließt gesperrte Stühle aus. Alle Daten sind fiktiv. Änderungen bleiben auf diesem Gerät.</p><p>${ready?'✓ Offline verfügbar':'Offline-Speicherung noch nicht bestätigt'}</p><button class="cta" onclick="modal.close();seats=initial();save();shift=null;go(0)">Demo zurücksetzen</button>`)}
+function settings(){sheet(`<h2>Flowseat · Demo 5</h2><p>Tippe auf einen Stuhl, um ihn zu belegen, die Reinigung zu starten oder ihn wieder freizugeben. Über „Status ändern“ kannst du ihn sperren.</p><p>Die Quote schließt gesperrte Stühle aus. Alle Daten sind fiktiv. Änderungen bleiben auf diesem Gerät.</p><p>${ready?'✓ Offline verfügbar':'Offline-Speicherung noch nicht bestätigt'}</p><button class="cta" onclick="modal.close();seats=initial();save();shift=null;go(0)">Demo zurücksetzen</button>`)}
 const reference=[[6,9,11,11,8,7,5,4,2],[5,8,10,9,8,6,6,3,2],[6,9,10,10,8,6,4,3,2],[7,10,11,10,9,7,6,4,3],[5,8,9,9,7,5,3,2,1]]
 let week,capacity
 function model(){
@@ -246,5 +255,10 @@ $('nav').innerHTML=['Belegung','Auswertung','Szenario'].map((l,i)=>`<button oncl
 if(tab===2)adjust(0)}
 setInterval(()=>document.querySelectorAll('[data-time]').forEach(e=>{let v=duration(+e.dataset.time);if(e.textContent!==v)e.textContent=v}),1000)
 render();save()
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>ready=true).catch(()=>{})
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(reg=>{
+ ready=true
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden && navigator.onLine)reg.update().catch(()=>{})})
+ }).catch(()=>{})
+}
 </script></body></html>
