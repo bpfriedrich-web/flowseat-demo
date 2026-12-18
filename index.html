@@ -64,16 +64,65 @@ p{line-height:1.45;font-size:15px;margin:10px 0}
 @media(max-width:360px){.seat,.legend{font-size:11px}section{padding-left:10px;padding-right:10px}.stat div{padding:10px}}
 @media(max-height:610px){.seat{height:68px;padding:4px 9px}.seat svg{height:48%}.hero{padding:4px 12px 9px}.ring{width:60px;height:60px;font-size:15px}h1{font-size:23px}.hero small{font-size:11px}}
 @media(display-mode:standalone){.seat{height:clamp(72px,calc((100svh - 365px - env(safe-area-inset-bottom) - env(safe-area-inset-top))/4),133px)}}
+
+#sizeBtn{background:#ffffff19;color:white;border-radius:20px;padding:0 12px;height:36px;font-weight:600}
+#choices{display:flex;gap:6px;margin:18px 0}
+#choices button{flex:1;background:var(--paper);height:44px;border-radius:13px;font-weight:650}
+#choices .selected{background:var(--mint)}
+#qty{font:650 34px -apple-system,BlinkMacSystemFont,Arial;text-align:center;width:108px;border:1px solid #bdd1ca;color:var(--ink);border-radius:16px;padding:8px}
+#choose .row{justify-content:center;gap:22px;margin:20px 0}
+#choose .cta:disabled{opacity:.45}
+.hero>div{flex:1;min-width:0}.hero h1{font-size:clamp(22px,7.3vw,32px)}
+.bars b{min-width:12px}
+@media(max-width:365px){header{padding-left:12px;padding-right:12px}.brand{font-size:19px;gap:4px}#sizeBtn{padding:0 8px}.hero{padding-left:12px;padding-right:12px}.hero h1{font-size:22px}.hero small{font-size:11px}.ring{width:66px;height:66px;font-size:16px}.heat{gap:2px}}
 </style></head>
-<body><header><div class="brand"><svg width="28" height="28" viewBox="0 0 32 32" fill="#c5fb92"><path d="M2 14Q2 3 13 3H31Q30 11 22 11H10V14H25Q24 22 16 22H10Q10 29 2 30Z"/></svg>Flowseat</div><button onclick="settings()">Demo <svg width="24" height="24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path stroke-width="2.6" stroke-linecap="round" d="M7 12h.1M12 12h.1M17 12h.1"/></svg></button></header>
+<body><header><div class="brand"><svg width="28" height="28" viewBox="0 0 32 32" fill="#c5fb92"><path d="M2 14Q2 3 13 3H31Q30 11 22 11H10V14H25Q24 22 16 22H10Q10 29 2 30Z"/></svg>Flowseat</div><button id="sizeBtn" onclick="choose()"></button><button onclick="settings()">Demo <svg width="24" height="24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path stroke-width="2.6" stroke-linecap="round" d="M7 12h.1M12 12h.1M17 12h.1"/></svg></button></header>
 <main></main><nav></nav><dialog></dialog><div id="toast" hidden role="status"></div>
 <script>
 const $=q=>document.querySelector(q), modal=$('dialog'), msg=$('#toast'), labels=['Frei','Belegt','Reinigung','Gesperrt'], pad=n=>String(n).padStart(2,'0')
 let tab=0,shift=0,timer,ready=false
-const initial=()=>[86,44,0,112,25,-2,0,61,97,-3,15,0].map(m=>({s:m>0?1:-m,t:Date.now()-Math.max(m,0)*60000}))
-let seats=initial()
-try{seats=JSON.parse(localStorage.flowseat||'null')||seats}catch{}
-function save(){try{localStorage.flowseat=JSON.stringify(seats)}catch{}}
+const pattern=[86,44,0,112,25,-2,0,61,97,-3,15,0]
+let size=12
+const key=()=>size===12?'flowseat':'flowseat-'+size
+function initial(){
+ return Array.from({length:size},(_,i)=>{
+ let m=pattern[i%pattern.length]
+ if(m===-3 && size!==12)m=0
+ if(size<3 && i===size-1)m=0
+ return {s:m>0?1:-m,t:Date.now()-Math.max(m,0)*60000}
+ })
+}
+function restore(){
+ try{let a=JSON.parse(localStorage.getItem(key()));if(Array.isArray(a)&&a.length===size)return a}catch{}
+ return initial()
+}
+try{let n=Number(localStorage.flowseatSize);if(Number.isInteger(n)&&n>=1&&n<=99)size=n}catch{}
+let seats=restore()
+function save(){try{localStorage.setItem(key(),JSON.stringify(seats));localStorage.flowseatSize=size}catch{}}
+function choose(){
+ sheet(`<form id="choose" onsubmit="event.preventDefault();resizeRoom()"><h2>Therapiestühle</h2>
+ <p>Wie viele Stühle hat die Praxis?</p>
+ <div id="choices">${[6,12,16,24,32].map(n=>`<button type="button" onclick="quantity(${n})">${n}</button>`).join('')}</div>
+ <div class="row"><button type="button" class="step" aria-label="Ein Stuhl weniger" onclick="quantity(defineQty()-1)">−</button>
+ <input id="qty" aria-label="Anzahl der Therapiestühle" inputmode="numeric" pattern="[1-9][0-9]?" maxlength="2" required onfocus="this.select()" oninput="quantity()" value="${size}">
+ <button type="button" class="step" aria-label="Ein Stuhl mehr" onclick="quantity(defineQty()+1)">+</button></div>
+ <p class="small">Wähle 1 bis 99 Stühle. Für jede Größe bleibt die Belegung auf diesem Gerät gespeichert. Die Musterwoche und das Szenario passen sich an.</p>
+ <button class="cta" type="submit">Übernehmen</button></form>`)
+ quantity()
+}
+function defineQty(){return Number($('#qty').value)||1}
+function quantity(n){
+ if(n!==undefined)$('#qty').value=Math.min(99,Math.max(1,n))
+ let val=$('#qty').value
+ document.querySelectorAll('#choices button').forEach(b=>b.classList.toggle('selected',b.textContent===val))
+ $('#choose .cta').disabled=!/^[1-9][0-9]?$/.test(val)
+}
+function resizeRoom(){
+ if($('#choose .cta').disabled)return
+ modal.close()
+ if(size===defineQty())return
+ size=defineQty();seats=restore();save();model();shift=0;go(tab)
+}
 function duration(t){let n=Math.max(0,Math.floor((Date.now()-t)/1000));return n<60?n+' Sek.':n<3600?Math.floor(n/60)+' Min.':Math.floor(n/3600)+' h '+pad(Math.floor(n/60)%60)}
 function chair(s,i){
 let [a,b,c]=[['#8ee1b9','#36b98e','#08785b'],['#9cbefc','#588be3','#325da7'],['#ffda88','#eda53d','#ab651e'],['#d2dcda','#a0b1ad','#6f8481']][s]
@@ -85,7 +134,7 @@ return `<svg viewBox="0 0 82 66" aria-hidden="true"><defs><linearGradient id="g$
 <path d="M27 36H55M32 9H50M30 49H52" stroke="white" opacity=".45" stroke-linecap="round" stroke-width="2"/></svg>`}
 function hero(top,title,sub,percent){return `<div class="hero"><div><small>${top}</small><h1>${title}</h1><small>${sub}</small></div><b class="ring"><svg viewBox="0 0 100 100" fill="none" stroke-width="9"><circle cx="50" cy="50" r="44" stroke="#ffffff22"/><circle cx="50" cy="50" r="44" pathLength="100" stroke="#c5fb92" stroke-linecap="round" stroke-dasharray="${percent} 100" opacity="${percent?1:0}"/></svg>${percent}%</b></div>`}
 function live(){
-let count=s=>seats.filter(x=>x.s===s).length,n=count(1),total=12-count(3)
+let count=s=>seats.filter(x=>x.s===s).length,n=count(1),total=size-count(3)
 return hero('<span class="live">Therapieraum A · Jetzt</span>',total?n+' von '+total+' belegt':'Alle gesperrt',count(0)+' frei · '+count(2)+' in Reinigung · '+count(3)+' gesperrt',Math.round(100*n/(total||1)))+
 `<section><div class="row"><h2>Stuhlbelegung</h2><button class="small" onclick="edit()">Status ändern ↗</button></div><div class="grid">${seats.map(({s,t},i)=>`<button class="seat s${s}" onclick="tap(${i})" aria-label="Stuhl ${i+1}, ${labels[s]}"><span class="row">${pad(i+1)}<i></i></span>${chair(s,i)}<span ${s===1?'data-time="'+t+'"':''}>${s===1?duration(t):labels[s]}</span></button>`).join('')}</div>
 <div class="legend">${labels.map((v,i)=>`<span class="dot s${i}">${v}</span>`).join('')}</div></section>`}
@@ -99,40 +148,49 @@ function sheet(html){modal.innerHTML=html+'<button class="opt" onclick="modal.cl
 function edit(i){if(i===undefined)return sheet('<h2>Stuhl auswählen</h2><div class="grid">'+seats.map(({s},j)=>`<button class="opt" onclick="edit(${j})">${pad(j+1)}<br><small>${labels[s]}</small></button>`).join('')+'</div>')
 sheet('<h2>Stuhl '+pad(i+1)+'</h2>'+labels.map((l,s)=>`<button class="opt" ${s===seats[i].s?'disabled':''} onclick="modal.close();change(${i},${s})">${l}${s===seats[i].s?' ✓':''}</button>`).join(''))}
 function settings(){sheet(`<h2>Flowseat · Demo</h2><p>Tippe auf einen Stuhl, um ihn zu belegen, die Reinigung zu starten oder ihn wieder freizugeben. Über „Status ändern“ kannst du ihn sperren.</p><p>Die Quote schließt gesperrte Stühle aus. Alle Daten sind fiktiv. Änderungen bleiben auf diesem Gerät.</p><p>${ready?'✓ Offline verfügbar':'Offline-Speicherung noch nicht bestätigt'}</p><button class="cta" onclick="modal.close();seats=initial();save();shift=0;go(0)">Demo zurücksetzen</button>`)}
-const week=[[6,9,11,11,8,7,5,4,2],[5,8,10,9,8,6,6,3,2],[6,9,10,10,8,6,4,3,2],[7,10,11,10,9,7,6,4,3],[5,8,9,9,7,5,3,2,1]]
+const reference=[[6,9,11,11,8,7,5,4,2],[5,8,10,9,8,6,6,3,2],[6,9,10,10,8,6,4,3,2],[7,10,11,10,9,7,6,4,3],[5,8,9,9,7,5,3,2,1]]
+let week,capacity
+function model(){
+ capacity=size===12?11:size
+ week=reference.map(row=>row.map(v=>Math.round(v*capacity/11)))
+}
+model()
 const sum=a=>a.reduce((x,y)=>x+y,0),hours=week[0].map((_,i)=>pad(i+8)),days=['Mo','Di','Mi','Do','Fr']
 function stats(a,b,c,d){return `<div class="stat"><div><small>${a}</small><b>${b}</b></div><div><small>${c}</small><b>${d}</b></div></div>`}
-function bars(a){return '<div class="bars">'+a.map(v=>`<div style="height:${100*v/11}%"><b>${v}</b></div>`).join('')+'</div><div class="hours">'+hours.map(h=>'<span>'+h+'</span>').join('')+'</div>'}
+function bars(a){return '<div class="bars">'+a.map(v=>`<div style="height:${100*v/capacity}%"><b>${v}</b></div>`).join('')+'</div><div class="hours">'+hours.map(h=>'<span>'+h+'</span>').join('')+'</div>'}
 function analytics(){
-let used=sum(week.flat()),rate=Math.round(100*used/495)
-return hero('Therapieraum A · Musterwoche','Auslastung',used+' von 495 Stuhlstunden · Mo–Fr',rate)+
-`<section>${stats('Ø Belegungsdauer','2 h','Frei ab 14 Uhr','115 h')}
-<div class="card"><h2>Belegung im Wochenverlauf</h2><small>Belegte Stühle je Stunde · 11 verfügbar</small>
-<div class="heat"><span></span>${hours.map(h=>'<span>'+h+'</span>').join('')}${week.map((a,i)=>'<span>'+days[i]+'</span>'+a.map(v=>`<b style="background:rgba(0,110,101,${v/11});color:${v>6?'white':'#103e40'}">${v}</b>`).join('')).join('')}</div>
+let used=sum(week.flat()),rate=Math.round(100*used/(45*capacity))
+return hero('Therapieraum A · Musterwoche','Auslastung',used+' von '+(45*capacity)+' Stuhlstunden · Mo–Fr',rate)+
+`<section>${stats('Ø Belegungsdauer',Math.round(60*used/Math.round(used/2))+' Min.','Frei ab 14 Uhr',(capacity*15-sum(week.flatMap(row=>row.slice(6))))+' h')}
+<div class="card"><h2>Belegung im Wochenverlauf</h2><small>Belegte Stühle je Stunde · ${capacity} verfügbar</small>
+<div class="heat"><span></span>${hours.map(h=>'<span>'+h+'</span>').join('')}${week.map((a,i)=>'<span>'+days[i]+'</span>'+a.map(v=>`<b style="background:rgba(0,110,101,${v/capacity});color:${v/capacity>.55?'white':'#103e40'}">${v}</b>`).join('')).join('')}</div>
 <div class="key">Leer ${[.05,.25,.5,.75,1].map(x=>'<i style="opacity:'+x+'"></i>').join('')} Voll</div>
-<p>Montag sind um 10 Uhr alle Stühle belegt. Um 14 Uhr sind noch sechs frei.</p><button class="cta" onclick="go(2)">Montag anders planen →</button></div>
-<div class="card"><h2>Vergleich zur Vorwoche</h2><p>${rate} % Auslastung gegenüber 55 % in der Vorwoche. Die 147 Belegungen dauerten im Schnitt zwei Stunden.</p><small>Fiktive, abgeschlossene Messwoche von 8 bis 17 Uhr. Die Live-Demo bleibt davon getrennt. Freie Stuhlzeit sagt allein nichts über verfügbare Pflegekräfte aus.</small></div></section>`}
+<p>Montag um 10 Uhr beträgt die Auslastung 100 %. Um 14 Uhr sind es ${Math.round(week[0][6]*100/capacity)} %.</p><button class="cta" onclick="go(2)">Montag anders planen →</button></div>
+<div class="card"><h2>Vergleich zur Vorwoche</h2><p>${rate} % Auslastung gegenüber 55 % in der Vorwoche. Die Musterwoche umfasst ${Math.round(used/2)} Belegungen.${size===12?' Ein Stuhl war durchgehend gesperrt.':''}</p><small>Fiktive, abgeschlossene Messwoche von 8 bis 17 Uhr. Die Live-Demo bleibt davon getrennt. Freie Stuhlzeit sagt allein nichts über verfügbare Pflegekräfte aus.</small></div></section>`}
 function simulation(){
-return hero('Szenario · Montag','Tagesplanung','Gleiche Belegungszeit · 63 Stunden',64)+
-`<section><div class="card"><h2>Die Spitze am Vormittag</h2><small>Belegte Stühle pro Stunde · 11 verfügbar</small>${bars(week[0])}<div class="key"><i></i> Neuer Plan <i style="background:#d69645"></i> Verschoben <i style="background:#b4d2cb"></i> Bisher</div>
+return hero('Szenario · Montag','Tagesplanung','Gleiche Belegungszeit · '+sum(week[0])+' Stunden',Math.round(sum(week[0])*100/(9*capacity)))+
+`<section><div class="card"><h2>Die Spitze am Vormittag</h2><small>Belegte Stühle pro Stunde · ${capacity} verfügbar</small>${bars(week[0])}<div class="key"><i></i> Neuer Plan <i style="background:#d69645"></i> Verschoben <i style="background:#b4d2cb"></i> Bisher</div>
 <div class="row"><button class="step" aria-label="Weniger" onclick="adjust(-1)">−</button><center><b id="num"></b><br><small>von 10 auf 14 Uhr</small></center><button class="step" aria-label="Mehr" onclick="adjust(1)">+</button></div></div>
 <div id="result"></div><small>Modell mit zweistündigen Belegungen. Personal, Sprechstunde, Reinigung und medizinische Vorgaben sind nicht berücksichtigt.</small></section>`}
 function adjust(d){
-shift=Math.min(3,Math.max(0,shift+d))
+let limit=Math.min(capacity-week[0][6],Math.ceil(capacity/4))
+shift=Math.min(limit,Math.max(0,shift+d))
 let a=week[0].map((n,i)=>n+([2,3].includes(i)?-shift:[6,7].includes(i)?shift:0))
 document.querySelectorAll('.bars div').forEach((el,i)=>{
 let delta=a[i]-week[0][i]
-el.style.height=a[i]*100/11+'%';el.style.background=delta>0?'#b77826':'#128678'
-el.style.boxShadow=delta<0?'0 -'+(145*shift/11)+'px #b4d2cb':'none';el.firstChild.textContent=a[i]})
+el.style.height=a[i]*100/capacity+'%';el.style.background=delta>0?'#b77826':'#128678'
+el.style.boxShadow=delta<0?'0 -'+(145*shift/capacity)+'px #b4d2cb':'none';el.firstChild.textContent=a[i];el.firstChild.style.cssText=a[i]/capacity<.17?'top:-16px;color:#103e40':''})
 $('#num').textContent=shift+' '+(shift===1?'Therapie':'Therapien')
-$('.step').disabled=shift===0;$('.step:last-child').disabled=shift===3
-$('#result').innerHTML=stats('Spitze vorher','11 von 11','Spitze danach',Math.max(...a)+' von 11')+'<p>'+(shift===0?'Tippe auf +, um eine Therapie später beginnen zu lassen.':shift===3?'Jetzt liegt die Spitze um 9 Uhr. Eine weitere Verschiebung um 10 Uhr würde sie nicht senken.':'Um 10 Uhr '+(shift===1?'bleibt ein Stuhl frei.':'bleiben zwei Stühle frei.'))+'</p>'}
+$('.card .step').disabled=shift===0;$('.card .step:last-child').disabled=shift===limit
+let suffix=' von '+capacity
+$('#result').innerHTML=stats('Spitze vorher',capacity+suffix,'Spitze danach',Math.max(...a)+suffix)+'<p>'+(shift===0?'Tippe auf +, um eine Therapie später beginnen zu lassen.':'Um 10 Uhr '+(shift===1?'bleibt ein Stuhl frei.':'bleiben '+shift+' Stühle frei.')+' Um 14 Uhr steigt die Belegung auf '+a[6]+suffix+'.')+'</p>'}
 function go(i){tab=i;render();window.scrollTo(0,0)}
 function render(){
+$('#sizeBtn').textContent=size+(size===1?' Stuhl ⌄':' Stühle ⌄')
 msg.hidden=true;$('main').innerHTML=[live,analytics,simulation][tab]()
 $('nav').innerHTML=['Belegung','Auswertung','Szenario'].map((l,i)=>`<button onclick="go(${i})" class="${tab===i?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${['M4 13V6Q4 3 7 3H17Q20 3 20 6V13M6 14H18V11Q21 8 22 11V17Q22 19 20 19H4Q2 19 2 17V11Q3 8 6 11ZM5 19V21M19 19V21','M4 20V12M11 20V4M18 20V8','M3 7H8M13 7H21M3 17H13M18 17H21M8 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M13 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0'][i]}"/></svg>${l}</button>`).join('')
 if(tab===2)adjust(0)}
 setInterval(()=>document.querySelectorAll('[data-time]').forEach(e=>{let v=duration(+e.dataset.time);if(e.textContent!==v)e.textContent=v}),1000)
 render();save()
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>ready=true).catch(()=>{})
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>ready=true).catch(()=>{})
 </script></body></html>
